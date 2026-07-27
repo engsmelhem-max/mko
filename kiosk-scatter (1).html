@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>بوفيه الحيّ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Bhaijaan+2:wght@500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0E0A1E;
+    --bg-v1:#241049;
+    --bg-v2:#4A1256;
+    --glass:rgba(255,255,255,0.07);
+    --glass-brd:rgba(255,255,255,0.14);
+    --ink:#FBF7FF;
+    --ink-dim:#C3B2E6;
+    --neon-pink:#FF3E9A;
+    --neon-gold:#FFC93C;
+
+    --cola-1:#FF5B5B; --cola-2:#B4132D;
+    --chips-1:#FFD23F; --chips-2:#E0930A;
+    --juice-1:#FF9142; --juice-2:#E0560A;
+    --choco-1:#C8895A; --choco-2:#6B3A1D;
+    --water-1:#3ED2FF; --water-2:#0E86C9;
+    --pop-1:#FFF0B8; --pop-2:#EFC468;
+  }
+
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;}
+  html,body{
+    margin:0; padding:0; height:100%; overflow:hidden;
+    overscroll-behavior:none; -webkit-text-size-adjust:100%;
+  }
+  body{
+    height:calc(var(--app-height, 100vh)); width:100vw;
+    display:flex; flex-direction:column;
+    position:fixed; inset:0;
+    touch-action:none;
+    background:
+      radial-gradient(60% 45% at 15% 8%, rgba(255,62,154,.28), transparent 60%),
+      radial-gradient(55% 40% at 88% 14%, rgba(62,210,255,.20), transparent 60%),
+      radial-gradient(70% 55% at 50% 100%, rgba(255,201,60,.14), transparent 60%),
+      linear-gradient(180deg, var(--bg-deep), var(--bg-v1) 55%, var(--bg-v2) 100%);
+    font-family:'Tajawal',sans-serif; color:var(--ink);
+  }
+  input, textarea{
+    -webkit-user-select:text; user-select:text; touch-action:manipulation;
+  }
+  button{ touch-action:manipulation; }
+  .receipt-rows{ touch-action:pan-y; -webkit-overflow-scrolling:touch; }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:fixed; top:0; left:0; right:0; z-index:30;
+    display:flex; align-items:center; justify-content:space-between;
+    padding:16px 18px 8px;
+  }
+  .brand{
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:800; font-size:21px;
+    display:flex; align-items:center; gap:8px;
+    background:linear-gradient(90deg,#FFF,#E8D6FF);
+    -webkit-background-clip:text; background-clip:text; color:transparent;
+  }
+  .brand .spark{ font-size:18px; filter:drop-shadow(0 0 6px rgba(255,201,60,.8)); -webkit-text-fill-color:initial;}
+  .sub{ font-size:11px; color:var(--ink-dim); margin-top:2px; font-weight:400; }
+  .live-total{
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:14px;
+    background:var(--glass); border:1px solid var(--glass-brd);
+    backdrop-filter:blur(10px);
+    padding:8px 14px; border-radius:100px;
+    display:flex; align-items:center; gap:6px;
+  }
+  .live-total span{ color:var(--neon-gold); }
+
+  /* ---------- scatter field ---------- */
+  .field{
+    position:absolute; inset:0;
+  }
+
+  .item{
+    position:absolute;
+    width:var(--s); height:var(--s);
+    transform:translate(-50%,-50%) rotate(var(--r)) scale(0);
+    display:flex; align-items:center; justify-content:center;
+    touch-action:none; cursor:grab;
+    animation:pop .5s cubic-bezier(.3,1.6,.4,1) forwards, floaty var(--fd) ease-in-out var(--fdel) infinite;
+    animation-delay:var(--pdel), var(--fdel);
+  }
+  .item.dragging-source{ opacity:.3; }
+  @keyframes pop{ to{ transform:translate(-50%,-50%) rotate(var(--r)) scale(1); } }
+  @keyframes floaty{
+    0%,100%{ margin-top:0px; }
+    50%{ margin-top:-9px; }
+  }
+
+  .bubble{
+    width:100%; height:100%; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    position:relative;
+    box-shadow:0 10px 22px -6px rgba(0,0,0,.55), inset 0 2px 6px rgba(255,255,255,.35), inset 0 -8px 14px rgba(0,0,0,.18);
+  }
+  .bubble .emoji{ font-size:calc(var(--s) * 0.44); filter:drop-shadow(0 3px 5px rgba(0,0,0,.3)); }
+  .bubble .ring{
+    position:absolute; inset:-6px; border-radius:50%;
+    border:2px solid rgba(255,255,255,.35);
+  }
+  .tag{
+    position:absolute; left:50%; bottom:-8px; transform:translate(-50%,100%);
+    background:rgba(15,10,30,.55); border:1px solid var(--glass-brd);
+    backdrop-filter:blur(6px);
+    padding:3px 9px; border-radius:100px;
+    font-size:10.5px; white-space:nowrap; font-weight:500;
+    display:flex; gap:5px; align-items:center;
+  }
+  .tag b{ font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:600; font-size:11px; }
+  .tag .p{ color:var(--neon-gold); font-size:9.5px; }
+
+  .item[data-id="cola"]  .bubble{ background:radial-gradient(circle at 34% 28%, var(--cola-1), var(--cola-2)); }
+  .item[data-id="chips"] .bubble{ background:radial-gradient(circle at 34% 28%, var(--chips-1), var(--chips-2)); }
+  .item[data-id="juice"] .bubble{ background:radial-gradient(circle at 34% 28%, var(--juice-1), var(--juice-2)); }
+  .item[data-id="choco"] .bubble{ background:radial-gradient(circle at 34% 28%, var(--choco-1), var(--choco-2)); }
+  .item[data-id="water"] .bubble{ background:radial-gradient(circle at 34% 28%, var(--water-1), var(--water-2)); }
+  .item[data-id="pop"]   .bubble{ background:radial-gradient(circle at 34% 28%, var(--pop-1), var(--pop-2)); }
+
+  /* ---------- receipt ---------- */
+  .receipt-dock{
+    position:fixed; left:50%; bottom:118px; transform:translateX(-50%);
+    width:min(320px, 86vw); z-index:35; pointer-events:none;
+  }
+  .receipt{
+    background:rgba(20,12,36,.75);
+    border:1px solid var(--glass-brd);
+    backdrop-filter:blur(16px);
+    color:var(--ink);
+    border-radius:18px;
+    box-shadow:0 20px 40px rgba(0,0,0,.5);
+    padding:12px 14px 10px;
+    max-height:0; opacity:0; overflow:hidden;
+    transform:translateY(14px) scale(.95);
+    transform-origin:bottom center;
+    transition:max-height .32s ease, opacity .25s ease, transform .32s cubic-bezier(.2,1,.3,1);
+    pointer-events:auto;
+  }
+  .receipt.open{ max-height:280px; opacity:1; transform:translateY(0) scale(1); }
+  .receipt-title{
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:13px;
+    text-align:center; letter-spacing:.5px; color:var(--ink-dim);
+    border-bottom:1px dashed var(--glass-brd); padding-bottom:7px; margin-bottom:6px;
+  }
+  .receipt-rows{ max-height:150px; overflow-y:auto; }
+  .receipt-row{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:12.5px; padding:5px 0; gap:8px;
+  }
+  .receipt-row .rname{ display:flex; align-items:center; gap:6px; }
+  .receipt-row .rname b{ font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:600; }
+  .receipt-row .rprice{ font-variant-numeric:tabular-nums; color:var(--ink-dim); font-size:11.5px; }
+  .receipt-row .rmin{
+    border:none; background:rgba(255,255,255,.12); color:var(--ink); width:21px; height:21px;
+    border-radius:7px; font-size:13px; line-height:1; cursor:pointer;
+  }
+  .receipt-empty{ text-align:center; font-size:12px; color:var(--ink-dim); padding:8px 0; }
+  .receipt-total{
+    display:flex; justify-content:space-between; font-family:'Baloo Bhaijaan 2',sans-serif;
+    font-weight:700; font-size:14px; border-top:1px dashed var(--glass-brd);
+    margin-top:6px; padding-top:7px;
+  }
+  .receipt-total span:last-child{ color:var(--neon-gold); }
+  .receipt-actions{ display:flex; gap:8px; margin-top:9px; }
+  .receipt-actions button{
+    flex:1; border:none; border-radius:10px; padding:9px 0;
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:12px; cursor:pointer;
+  }
+  .btn-clear{ background:rgba(255,255,255,.12); color:var(--ink); }
+  .btn-checkout{ background:linear-gradient(90deg,var(--neon-pink),#FF7A3D); color:#1A0F2B; }
+
+  /* ---------- basket dock ---------- */
+  .basket-dock{
+    position:fixed; left:50%; bottom:0; transform:translateX(-50%);
+    width:170px; height:112px; z-index:40;
+    display:flex; align-items:flex-end; justify-content:center;
+    padding-bottom:18px;
+  }
+  .basket-glow{
+    position:absolute; bottom:6px; width:96px; height:96px; border-radius:50%;
+    background:radial-gradient(circle, rgba(255,62,154,.45), transparent 70%);
+    animation:pulseGlow 2.6s ease-in-out infinite;
+  }
+  @keyframes pulseGlow{
+    0%,100%{ opacity:.55; transform:scale(1); }
+    50%{ opacity:.95; transform:scale(1.12); }
+  }
+  .basket{
+    position:relative; width:80px; height:80px; border-radius:50%;
+    background:linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.04));
+    border:1px solid var(--glass-brd);
+    backdrop-filter:blur(14px);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 14px 30px rgba(0,0,0,.5);
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .basket.hover{
+    transform:scale(1.1);
+    box-shadow:0 0 0 3px var(--neon-gold), 0 16px 34px rgba(0,0,0,.55);
+  }
+  .basket.bump{ animation:bump .32s ease; }
+  @keyframes bump{
+    0%{transform:scale(1)} 30%{transform:scale(1.16) rotate(-4deg)} 60%{transform:scale(.94) rotate(4deg)} 100%{transform:scale(1)}
+  }
+  .basket .emoji{
+    font-size:36px; filter:drop-shadow(0 3px 5px rgba(0,0,0,.4));
+    transition:opacity .25s ease, transform .25s ease;
+  }
+  .basket .emoji.hide{ opacity:0; transform:scale(.5); }
+  .basket .mini-cluster{
+    position:absolute; inset:0; pointer-events:none;
+  }
+  .mini{
+    position:absolute; top:50%; left:50%;
+    width:22px; height:22px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 3px 6px rgba(0,0,0,.4), inset 0 1px 3px rgba(255,255,255,.4);
+    transform:translate(-50%,-50%) scale(0);
+    transition:transform .28s cubic-bezier(.3,1.7,.4,1);
+  }
+  .mini .memoji{ font-size:12px; filter:drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+  .mini .qty{
+    position:absolute; top:-6px; right:-6px;
+    min-width:13px; height:13px; padding:0 2px;
+    background:#1A0F2B; color:#FFC93C;
+    border-radius:100px; border:1.5px solid rgba(255,255,255,.5);
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-size:8.5px; font-weight:700;
+    display:flex; align-items:center; justify-content:center;
+    line-height:1;
+  }
+  .mini[data-id="cola"]  { background:radial-gradient(circle at 34% 28%, var(--cola-1), var(--cola-2)); }
+  .mini[data-id="chips"] { background:radial-gradient(circle at 34% 28%, var(--chips-1), var(--chips-2)); }
+  .mini[data-id="juice"] { background:radial-gradient(circle at 34% 28%, var(--juice-1), var(--juice-2)); }
+  .mini[data-id="choco"] { background:radial-gradient(circle at 34% 28%, var(--choco-1), var(--choco-2)); }
+  .mini[data-id="water"] { background:radial-gradient(circle at 34% 28%, var(--water-1), var(--water-2)); }
+  .mini[data-id="pop"]   { background:radial-gradient(circle at 34% 28%, var(--pop-1), var(--pop-2)); }
+  .basket .badge{
+    position:absolute; top:-8px; left:-6px;
+    min-width:26px; height:26px; padding:0 6px;
+    background:linear-gradient(135deg,var(--neon-pink),#FF7A3D); color:#fff;
+    border-radius:100px; border:3px solid var(--bg-deep);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:12.5px;
+    transform:scale(0); transition:transform .2s cubic-bezier(.3,1.6,.5,1);
+  }
+  .basket .badge.show{ transform:scale(1); }
+  .basket-label{
+    position:absolute; bottom:-1px; left:50%; transform:translateX(-50%);
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-size:10.5px; font-weight:600;
+    color:var(--ink-dim); white-space:nowrap; z-index:2;
+  }
+
+  /* ---------- drag ghost / fly ---------- */
+  .ghost{
+    position:fixed; top:0; left:0; z-index:100; pointer-events:none;
+    width:74px; height:74px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-size:32px;
+    box-shadow:0 16px 28px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.35);
+    will-change:transform;
+  }
+  .fly{
+    position:fixed; z-index:99; pointer-events:none; font-size:24px;
+    transition:transform .4s cubic-bezier(.3,.7,.2,1), opacity .4s ease;
+  }
+
+  .toast{
+    position:fixed; top:16px; left:50%; transform:translateX(-50%) translateY(-160%);
+    background:rgba(20,12,36,.85); border:1px solid var(--glass-brd);
+    backdrop-filter:blur(10px);
+    padding:10px 18px; border-radius:100px;
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:13px;
+    z-index:200; transition:transform .35s cubic-bezier(.2,1,.3,1);
+  }
+  .toast.show{ transform:translateX(-50%) translateY(0); }
+
+  @keyframes shake{
+    0%,100%{ transform:translate(-50%,-50%) rotate(var(--r)); }
+    20%{ transform:translate(-50%,-50%) rotate(calc(var(--r) - 10deg)) scale(1.05); }
+    40%{ transform:translate(-50%,-50%) rotate(calc(var(--r) + 10deg)) scale(1.05); }
+    60%{ transform:translate(-50%,-50%) rotate(calc(var(--r) - 6deg)) scale(1.02); }
+    80%{ transform:translate(-50%,-50%) rotate(calc(var(--r) + 4deg)); }
+  }
+  .item.shake{ animation:shake .45s ease !important; }
+
+  /* ---------- order modal ---------- */
+  .overlay{
+    position:fixed; inset:0; z-index:300;
+    background:rgba(8,5,16,.6);
+    backdrop-filter:blur(4px);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none;
+    transition:opacity .25s ease;
+    padding:20px;
+  }
+  .overlay.open{ opacity:1; pointer-events:auto; }
+  .modal{
+    width:100%; max-width:340px;
+    background:linear-gradient(160deg, rgba(40,22,64,.95), rgba(24,14,42,.95));
+    border:1px solid var(--glass-brd);
+    border-radius:22px;
+    padding:20px 20px 18px;
+    box-shadow:0 24px 50px rgba(0,0,0,.55);
+    transform:translateY(16px) scale(.96);
+    transition:transform .3s cubic-bezier(.2,1,.3,1);
+  }
+  .overlay.open .modal{ transform:translateY(0) scale(1); }
+  .modal-title{
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:17px;
+    text-align:center; margin-bottom:2px;
+  }
+  .modal-sub{
+    text-align:center; font-size:11.5px; color:var(--ink-dim); margin-bottom:16px;
+  }
+  .field-group{ margin-bottom:12px; }
+  .field-group label{
+    display:block; font-size:12px; color:var(--ink-dim); margin-bottom:6px; font-weight:500;
+  }
+  .field-group input{
+    width:100%; padding:11px 14px; border-radius:12px;
+    background:rgba(255,255,255,.07); border:1px solid var(--glass-brd);
+    color:var(--ink); font-family:'Tajawal',sans-serif; font-size:14px;
+    outline:none; transition:border-color .15s ease, background .15s ease;
+  }
+  .field-group input::placeholder{ color:rgba(195,178,230,.5); }
+  .field-group input:focus{ border-color:var(--neon-pink); background:rgba(255,255,255,.1); }
+  .field-group input.err{ border-color:#FF5B5B; }
+  .modal-actions{ display:flex; gap:8px; margin-top:6px; }
+  .modal-actions button{
+    flex:1; border:none; border-radius:12px; padding:11px 0;
+    font-family:'Baloo Bhaijaan 2',sans-serif; font-weight:700; font-size:13px; cursor:pointer;
+  }
+  .btn-back{ background:rgba(255,255,255,.1); color:var(--ink); }
+  .btn-confirm{ background:linear-gradient(90deg,var(--neon-pink),#FF7A3D); color:#1A0F2B; }
+
+  ::-webkit-scrollbar{ width:0; height:0; }
+</style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div>
+      <div class="brand"><span class="spark">✨</span>بوفيه الحيّ</div>
+      <div class="sub">اسحب اللي بدك تطلبه لجوّا السلة 🧺</div>
+    </div>
+    <div class="live-total">الإجمالي: <span id="topTotal">0.00</span> د.أ</div>
+  </div>
+
+  <div class="field" id="field"></div>
+
+  <div class="receipt-dock">
+    <div class="receipt" id="receipt">
+      <div class="receipt-title">فاتورة الطلب</div>
+      <div class="receipt-rows" id="receiptRows">
+        <div class="receipt-empty">السلة فاضية لسا…</div>
+      </div>
+      <div class="receipt-total"><span>المجموع</span><span id="receiptTotal">0.00 د.أ</span></div>
+      <div class="receipt-actions">
+        <button class="btn-clear" id="clearBtn">تفريغ</button>
+        <button class="btn-checkout" id="checkoutBtn">إتمام الطلب</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="basket-dock">
+    <div class="basket-glow"></div>
+    <div class="basket" id="basket">
+      <div class="emoji" id="basketEmoji">🧺</div>
+      <div class="mini-cluster" id="miniCluster"></div>
+      <div class="badge" id="basketBadge">0</div>
+    </div>
+    <div class="basket-label">السلة</div>
+  </div>
+
+  <div class="toast" id="toast">✅ تم إرسال الطلب</div>
+
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <div class="modal-title">🧾 آخر خطوة</div>
+      <div class="modal-sub">اكتب بياناتك عشان نجهّزلك الطلب</div>
+      <div class="field-group">
+        <label>الاسم</label>
+        <input type="text" id="custName" placeholder="مثال: أحمد">
+      </div>
+      <div class="field-group">
+        <label>رقم الجوال</label>
+        <input type="tel" id="custPhone" placeholder="مثال: 079xxxxxxx">
+      </div>
+      <div class="modal-actions">
+        <button class="btn-back" id="modalBack">رجوع</button>
+        <button class="btn-confirm" id="modalConfirm">تأكيد الطلب</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const ITEMS = [
+  {id:'cola',  name:'كولا',      icon:'🥤', price:0.50, size:112},
+  {id:'chips', name:'شبس',       icon:'🍟', price:0.40, size:92},
+  {id:'juice', name:'عصير',      icon:'🧃', price:0.60, size:96},
+  {id:'choco', name:'شوكولاته',  icon:'🍫', price:0.75, size:88},
+  {id:'water', name:'ماء',       icon:'💧', price:0.25, size:82},
+  {id:'pop',   name:'بوشار',     icon:'🍿', price:0.55, size:100},
+];
+
+const field = document.getElementById('field');
+const basket = document.getElementById('basket');
+const basketEmoji = document.getElementById('basketEmoji');
+const miniCluster = document.getElementById('miniCluster');
+const basketBadge = document.getElementById('basketBadge');
+
+// fixed, predictable slot per item type so it's always in the same spot inside the basket
+const SLOT_POS = {
+  cola:  {x:-18, y:-13},
+  chips: {x:0,   y:-17},
+  juice: {x:18,  y:-13},
+  choco: {x:-18, y:13},
+  water: {x:0,   y:17},
+  pop:   {x:18,  y:13},
+};
+const miniEls = {};
+ITEMS.forEach(it=>{
+  const m = document.createElement('div');
+  m.className = 'mini';
+  m.dataset.id = it.id;
+  const pos = SLOT_POS[it.id];
+  m.style.transform = `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px)) scale(0)`;
+  m.innerHTML = `<span class="memoji">${it.icon}</span><span class="qty" style="display:none">1</span>`;
+  miniCluster.appendChild(m);
+  miniEls[it.id] = m;
+});
+const receipt = document.getElementById('receipt');
+const receiptRows = document.getElementById('receiptRows');
+const receiptTotal = document.getElementById('receiptTotal');
+const topTotal = document.getElementById('topTotal');
+const toast = document.getElementById('toast');
+
+let cart = {};
+
+function fmt(n){ return n.toFixed(2); }
+
+function setAppHeight(){
+  const h = (window.visualViewport && window.visualViewport.height) || window.innerHeight;
+  document.documentElement.style.setProperty('--app-height', h + 'px');
+}
+setAppHeight();
+
+function layout(){
+  field.innerHTML = '';
+  const W = window.innerWidth, H = window.innerHeight;
+  const topReserve = 96, bottomReserve = 190, side = 14;
+  const availW = W - side*2, availH = H - topReserve - bottomReserve;
+  const landscape = W > H * 1.15;
+  const cols = landscape ? 3 : 2;
+  const rows = landscape ? 2 : 3;
+  const cellW = availW / cols, cellH = availH / rows;
+
+  const cells = [];
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) cells.push({r,c});
+  // shuffle cells
+  for(let i=cells.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [cells[i],cells[j]] = [cells[j],cells[i]];
+  }
+
+  ITEMS.forEach((it, idx)=>{
+    const cell = cells[idx];
+    const cx = side + cell.c*cellW + cellW/2;
+    const cy = topReserve + cell.r*cellH + cellH/2;
+    const maxJitterX = Math.max(0, cellW/2 - it.size/2 - 6);
+    const maxJitterY = Math.max(0, cellH/2 - it.size/2 - 6);
+    const jx = (Math.random()*2-1) * maxJitterX * 0.85;
+    const jy = (Math.random()*2-1) * maxJitterY * 0.85;
+    const x = cx + jx, y = cy + jy;
+    const rot = (Math.random()*24-12).toFixed(1);
+    const fdur = (3 + Math.random()*1.6).toFixed(2);
+    const fdel = (Math.random()*-3).toFixed(2);
+    const pdel = (idx*0.06).toFixed(2);
+
+    const el = document.createElement('div');
+    el.className = 'item';
+    el.dataset.id = it.id;
+    el.style.setProperty('--s', it.size+'px');
+    el.style.setProperty('--r', rot+'deg');
+    el.style.setProperty('--fd', fdur+'s');
+    el.style.setProperty('--fdel', fdel+'s');
+    el.style.setProperty('--pdel', pdel+'s');
+    el.style.left = x+'px';
+    el.style.top = y+'px';
+    el.innerHTML = `
+      <div class="bubble">
+        <div class="ring"></div>
+        <div class="emoji">${it.icon}</div>
+      </div>
+      <div class="tag"><b>${it.name}</b><span class="p">${it.price.toFixed(2)} د.أ</span></div>
+    `;
+    field.appendChild(el);
+  });
+}
+layout();
+
+let resizeT;
+function handleViewportChange(){
+  if(dragState) return;
+  setAppHeight();
+  clearTimeout(resizeT);
+  resizeT = setTimeout(layout, 150);
+}
+window.addEventListener('resize', handleViewportChange);
+window.addEventListener('orientationchange', handleViewportChange);
+if(window.visualViewport) window.visualViewport.addEventListener('resize', handleViewportChange);
+window.addEventListener('load', handleViewportChange);
+
+function renderCart(bump){
+  const ids = Object.keys(cart);
+  const count = ids.reduce((s,id)=>s+cart[id],0);
+  const total = ids.reduce((s,id)=> s + cart[id]*ITEMS.find(i=>i.id===id).price, 0);
+
+  basketBadge.textContent = count;
+  basketBadge.classList.toggle('show', count>0);
+  topTotal.textContent = fmt(total);
+  receiptTotal.textContent = fmt(total) + ' د.أ';
+
+  if(ids.length === 0){
+    receiptRows.innerHTML = `<div class="receipt-empty">السلة فاضية لسا…</div>`;
+    receipt.classList.remove('open');
+  } else {
+    receipt.classList.add('open');
+    receiptRows.innerHTML = ids.map(id=>{
+      const it = ITEMS.find(i=>i.id===id);
+      const qty = cart[id];
+      return `<div class="receipt-row">
+        <div class="rname">${it.icon} <b>${it.name}</b> × ${qty}</div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span class="rprice">${fmt(it.price*qty)} د.أ</span>
+          <button class="rmin" data-id="${id}">−</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  basketEmoji.classList.toggle('hide', count>0);
+
+  ITEMS.forEach(it=>{
+    const m = miniEls[it.id];
+    const pos = SLOT_POS[it.id];
+    const qty = cart[it.id] || 0;
+    m.style.transform = `translate(calc(-50% + ${pos.x}px), calc(-50% + ${pos.y}px)) scale(${qty>0 ? 1 : 0})`;
+    const q = m.querySelector('.qty');
+    if(qty>1){ q.style.display='flex'; q.textContent = qty; }
+    else { q.style.display='none'; }
+  });
+
+  if(bump){
+    basket.classList.remove('bump');
+    void basket.offsetWidth;
+    basket.classList.add('bump');
+  }
+}
+
+receiptRows.addEventListener('click', e=>{
+  const btn = e.target.closest('.rmin');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  cart[id]--;
+  if(cart[id]<=0) delete cart[id];
+  renderCart(false);
+});
+
+document.getElementById('clearBtn').addEventListener('click', ()=>{
+  cart = {};
+  renderCart(false);
+});
+
+const overlay = document.getElementById('overlay');
+const custName = document.getElementById('custName');
+const custPhone = document.getElementById('custPhone');
+
+document.getElementById('checkoutBtn').addEventListener('click', ()=>{
+  if(Object.keys(cart).length===0) return;
+  overlay.classList.add('open');
+});
+
+document.getElementById('modalBack').addEventListener('click', ()=>{
+  overlay.classList.remove('open');
+});
+
+document.getElementById('modalConfirm').addEventListener('click', ()=>{
+  const name = custName.value.trim();
+  const phone = custPhone.value.trim();
+  custName.classList.toggle('err', !name);
+  custPhone.classList.toggle('err', !phone);
+  if(!name || !phone) return;
+
+  overlay.classList.remove('open');
+  showToast(`✅ تم الطلب يا ${name}، رح نجهّزه هلأ!`);
+  cart = {};
+  custName.value = ''; custPhone.value = '';
+  custName.classList.remove('err'); custPhone.classList.remove('err');
+  renderCart(false);
+});
+
+function showToast(msg){
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(()=> toast.classList.remove('show'), 1800);
+}
+
+function addToCart(id, fromRect){
+  cart[id] = (cart[id]||0) + 1;
+  renderCart(true);
+  flyToBasket(id, fromRect);
+}
+
+function flyToBasket(id, fromRect){
+  const it = ITEMS.find(i=>i.id===id);
+  const bRect = basket.getBoundingClientRect();
+  const fly = document.createElement('div');
+  fly.className = 'fly';
+  fly.textContent = it.icon;
+  fly.style.left = (fromRect.left + fromRect.width/2 - 12) + 'px';
+  fly.style.top = (fromRect.top + fromRect.height/2 - 12) + 'px';
+  fly.style.opacity = '1';
+  document.body.appendChild(fly);
+  requestAnimationFrame(()=>{
+    fly.style.transform = `translate(${bRect.left+bRect.width/2 - (fromRect.left+fromRect.width/2)}px, ${bRect.top+bRect.height/2 - (fromRect.top+fromRect.height/2)}px) scale(.3) rotate(20deg)`;
+    fly.style.opacity = '0';
+  });
+  setTimeout(()=> fly.remove(), 440);
+}
+
+/* -------- drag logic -------- */
+let dragState = null;
+
+field.addEventListener('pointerdown', e=>{
+  const card = e.target.closest('.item');
+  if(!card) return;
+  e.preventDefault();
+  const id = card.dataset.id;
+  const it = ITEMS.find(i=>i.id===id);
+  const rect = card.querySelector('.bubble').getBoundingClientRect();
+  card.style.animation = 'none';
+
+  const ghost = document.createElement('div');
+  ghost.className = 'ghost';
+  ghost.textContent = it.icon;
+  ghost.style.background = getComputedStyle(card.querySelector('.bubble')).background;
+  ghost.style.transform = `translate(${rect.left+rect.width/2-37}px, ${rect.top+rect.height/2-37}px)`;
+  document.body.appendChild(ghost);
+
+  dragState = {
+    id, card, ghost, startX:e.clientX, startY:e.clientY,
+    ox:rect.left+rect.width/2-37, oy:rect.top+rect.height/2-37,
+    moved:false
+  };
+  card.classList.add('dragging-source');
+  card.setPointerCapture(e.pointerId);
+});
+
+field.addEventListener('pointermove', e=>{
+  if(!dragState) return;
+  const dx = e.clientX - dragState.startX;
+  const dy = e.clientY - dragState.startY;
+  if(Math.abs(dx)>4 || Math.abs(dy)>4) dragState.moved = true;
+  dragState.ghost.style.transform = `translate(${dragState.ox+dx}px, ${dragState.oy+dy}px) scale(1.05)`;
+
+  const bRect = basket.getBoundingClientRect();
+  const gRect = dragState.ghost.getBoundingClientRect();
+  const gcx = gRect.left+gRect.width/2, gcy = gRect.top+gRect.height/2;
+  const over = gcx>bRect.left-26 && gcx<bRect.right+26 && gcy>bRect.top-26 && gcy<bRect.bottom+42;
+  basket.classList.toggle('hover', over);
+});
+
+function endDrag(){
+  if(!dragState) return;
+  const {id, card, ghost, moved} = dragState;
+  card.classList.remove('dragging-source');
+
+  const bRect = basket.getBoundingClientRect();
+  const gRect = ghost.getBoundingClientRect();
+  const gcx = gRect.left+gRect.width/2, gcy = gRect.top+gRect.height/2;
+  const dropped = moved && gcx>bRect.left-26 && gcx<bRect.right+26 && gcy>bRect.top-26 && gcy<bRect.bottom+42;
+
+  basket.classList.remove('hover');
+
+  if(dropped){
+    ghost.style.transition = 'transform .16s ease, opacity .16s ease';
+    ghost.style.transform += ' scale(.2)';
+    ghost.style.opacity = '0';
+    cart[id] = (cart[id]||0) + 1;
+    renderCart(true);
+    setTimeout(()=> ghost.remove(), 170);
+    restoreFloat(card);
+  } else if(!moved){
+    ghost.remove();
+    card.classList.remove('shake');
+    void card.offsetWidth;
+    card.classList.add('shake');
+    showToast('اسحبها لجوّا السلة 🧺');
+    setTimeout(()=> card.classList.remove('shake'), 460);
+    restoreFloat(card);
+  } else {
+    const rect = card.querySelector('.bubble').getBoundingClientRect();
+    ghost.style.transition = 'transform .16s cubic-bezier(.3,1.2,.4,1)';
+    ghost.style.transform = `translate(${rect.left+rect.width/2-37}px, ${rect.top+rect.height/2-37}px) scale(1)`;
+    setTimeout(()=> ghost.remove(), 170);
+    restoreFloat(card);
+  }
+  dragState = null;
+}
+
+function restoreFloat(card){
+  requestAnimationFrame(()=>{
+    card.style.animation = `floaty var(--fd) ease-in-out var(--fdel) infinite`;
+  });
+}
+
+field.addEventListener('pointerup', endDrag);
+field.addEventListener('pointercancel', endDrag);
+
+renderCart(false);
+</script>
+</body>
+</html>
